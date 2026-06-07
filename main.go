@@ -136,25 +136,30 @@ func openDB() (*sql.DB, *libsql.Connector, error) {
 }
 
 func (a *App) initSchema() error {
-	_, err := a.db.Exec(`
-		CREATE TABLE IF NOT EXISTS keys (
+	stmts := []string{
+		`CREATE TABLE IF NOT EXISTS keys (
 			id       INTEGER PRIMARY KEY AUTOINCREMENT,
 			nickname TEXT NOT NULL,
 			brand    TEXT NOT NULL DEFAULT ''
-		);
-		CREATE TABLE IF NOT EXISTS accounts (
+		)`,
+		`CREATE TABLE IF NOT EXISTS accounts (
 			id            INTEGER PRIMARY KEY AUTOINCREMENT,
 			url           TEXT NOT NULL,
 			friendly_name TEXT NOT NULL DEFAULT '',
 			backup_2fa    TEXT NOT NULL DEFAULT ''
-		);
-		CREATE TABLE IF NOT EXISTS key_accounts (
+		)`,
+		`CREATE TABLE IF NOT EXISTS key_accounts (
 			key_id     INTEGER NOT NULL REFERENCES keys(id) ON DELETE CASCADE,
 			account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
 			PRIMARY KEY (key_id, account_id)
-		);
-	`)
-	return err
+		)`,
+	}
+	for _, s := range stmts {
+		if _, err := a.db.Exec(s); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Auth middleware
